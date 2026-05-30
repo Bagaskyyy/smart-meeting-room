@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Smart Meeting Room - ESP32</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container-custom">
+        <!-- Navbar dengan Bootstrap -->
+        <!-- Navbar dengan Bootstrap -->
+        <div class="navbar-custom d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="logo">
+                <i class="fa-solid fa-chart-simple"></i> SMART MEETING ROOM
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <div class="nav-badge">
+                    <i class="fas fa-database"></i>
+                    <span id="dbStatusText">Mengecek...</span>
+                </div>
+                <div class="nav-badge">
+                    <i class="fas fa-clock time-icon"></i>
+                    <span class="time-text" id="lastUpdateNav">--:--:--</span>
+                </div>
+                <!-- Badge Kelompok 2 - Link ke kelompok.php -->
+                <a href="kelompok.php" class="nav-badge kelompok-badge" style="text-decoration: none;">
+                    <i class="kel fas fa-users"></i>
+                    <span class="kel">KELOMPOK 2</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Grid Sensor dengan Bootstrap Row & Col -->
+        <div class="row g-4 mb-4">
+            <!-- SUHU -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-thermometer-half"></i></div>
+                    <div class="stat-value" id="currentTemp">--</div>
+                    <div class="stat-unit">°C</div>
+                    <div class="stat-label">SUHU RUANGAN</div>
+                    <div class="stat-rule">Normal: 25-30°C</div>
+                </div>
+            </div>
+            <!-- KELEMBABAN -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-tint"></i></div>
+                    <div class="stat-value" id="currentHum">--</div>
+                    <div class="stat-unit">%</div>
+                    <div class="stat-label">KELEMBABAN</div>
+                    <div class="stat-rule">Normal: 40-80%</div>
+                </div>
+            </div>
+            <!-- RELAY -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fa-solid fa-fan"></i></div>
+                    <div class="stat-value" id="relayStatus">--</div>
+                    <div class="stat-label pt-3">RELAY KIPAS/AC</div>
+                    <div class="stat-rule">( >30°C NYALA )</div>
+                </div>
+            </div>
+            <!-- JUMLAH ORANG -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card" id="peopleCard">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-value" id="totalOrang">0</div>
+                    <div class="stat-label">ORANG DI RUANGAN</div>
+                    <div class="stat-rule">Maksimal 7 Orang</div>
+                </div>
+            </div>
+            <!-- ASAP / GAS -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card" id="asapCard">
+                    <div class="stat-icon"><i class="fas fa-smog"></i></div>
+                    <div class="stat-value" id="asapStatus">--</div>
+                    <div class="stat-label">DETEKSI ASAP/GAS</div>
+                    <div class="stat-rule" id="asapValue">Nilai: --</div>
+                </div>
+            </div>
+            <!-- BUZZER -->
+            <div class="col-md-4 col-sm-6 col-6">
+                <div class="stat-card" id="buzzerCard">
+                    <div class="stat-icon"><i class="fas fa-bell"></i></div>
+                    <div class="stat-value" id="buzzerStatus">--</div>
+                    <div class="stat-label">BUZZER</div>
+                    <div class="stat-rule">Otomatis saat asap terdeteksi</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lamp Control Section -->
+        <div class="section-title">
+            <i class="fas fa-lightbulb"></i>
+            <h2>Kontrol Lampu Ruangan</h2>
+        </div>
+        <div class="row g-4 mb-4">
+            <!-- LAMPU 1 -->
+            <div class="col-md-4 col-sm-6 col-12">
+                <div class="lamp-card" id="lamp1Card">
+                    <div class="lamp-icon"><i class="fas fa-lightbulb"></i></div>
+                    <div class="lamp-name">LAMPU 1</div>
+                    <div class="lamp-status" id="lamp1Status">MATI</div>
+                    <div class="lamp-controls">
+                        <button class="lamp-btn on-btn" onclick="controlLamp(1, 1)"><i class="fas fa-power-off"></i>
+                            ON</button>
+                        <button class="lamp-btn off-btn" onclick="controlLamp(1, 0)"><i class="fas fa-circle-stop"></i>
+                            OFF</button>
+                    </div>
+                </div>
+            </div>
+            <!-- LAMPU 2 -->
+            <div class="col-md-4 col-sm-6 col-12">
+                <div class="lamp-card" id="lamp2Card">
+                    <div class="lamp-icon"><i class="fas fa-lightbulb"></i></div>
+                    <div class="lamp-name">LAMPU 2</div>
+                    <div class="lamp-status" id="lamp2Status">MATI</div>
+                    <div class="lamp-controls">
+                        <button class="lamp-btn on-btn" onclick="controlLamp(2, 1)"><i class="fas fa-power-off"></i>
+                            ON</button>
+                        <button class="lamp-btn off-btn" onclick="controlLamp(2, 0)"><i class="fas fa-circle-stop"></i>
+                            OFF</button>
+                    </div>
+                </div>
+            </div>
+            <!-- LAMPU 3 -->
+            <div class="col-md-4 col-sm-6 col-12">
+                <div class="lamp-card" id="lamp3Card">
+                    <div class="lamp-icon"><i class="fas fa-lightbulb"></i></div>
+                    <div class="lamp-name">LAMPU 3</div>
+                    <div class="lamp-status" id="lamp3Status">MATI</div>
+                    <div class="lamp-controls">
+                        <button class="lamp-btn on-btn" onclick="controlLamp(3, 1)"><i class="fas fa-power-off"></i>
+                            ON</button>
+                        <button class="lamp-btn off-btn" onclick="controlLamp(3, 0)"><i class="fas fa-circle-stop"></i>
+                            OFF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <div class="chart-title"><i class="fas fa-chart-line"></i> GRAFIK ANALISA REALTIME</div>
+                <div class="chart-legend">
+                    <span class="legend-suhu"><i class="fas fa-circle"></i> Suhu (°C)</span>
+                    <span class="legend-hum"><i class="fas fa-circle"></i> Kelembaban (%)</span>
+                </div>
+            </div>
+            <div class="canvas-wrapper">
+                <canvas id="realtimeChart" height="120"></canvas>
+            </div>
+            <div class="chart-note">Menampilkan data terakhir (update realtime)</div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="info-card">
+            <div class="info-title"><i class="fas fa-cogs"></i> Informasi Sistem</div>
+            <div class="info-item">
+                <span class="info-label"><i class="fas fa-thermometer-half"></i> Aturan Relay:</span>
+                <span class="info-value">Suhu > 32°C → NYALA | Suhu ≤ 32°C → MATI</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><i class="fa-solid fa-user"></i> Sensor Infrared:</span>
+                <span class="info-value">GPIO 13 (Masuk) & GPIO 14 (Keluar)</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><i class="fas fa-lightbulb"></i> Kontrol Lampu:</span>
+                <span class="info-value">GPIO 15, 16, 17</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><i class="fas fa-smog"></i> Sensor MQ-2:</span>
+                <span class="info-value">GPIO 34 (Ambang >1500)</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><i class="fas fa-bell"></i> Buzzer:</span>
+                <span class="info-value">GPIO 26 (Otomatis)</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><i class="fas fa-sync-alt"></i> Update Data:</span>
+                <span class="info-value">Setiap 10 detik</span>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-header">
+            <div class="table-title"><i class="fas fa-history"></i> Riwayat Data</div>
+            <div class="table-controls">
+                <label><i class="fas fa-eye"></i> Tampilkan:</label>
+                <select id="limitSelect" onchange="changeLimit()">
+                    <option value="10">10 data</option>
+                    <option value="25" selected>25 data</option>
+                    <option value="50">50 data</option>
+                </select>
+                <button class="refresh-btn" onclick="loadTableData()"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-hashtag"></i> ID</th>
+                            <th><i class="fas fa-thermometer-half"></i> Suhu</th>
+                            <th><i class="fas fa-tint"></i> Kelembaban</th>
+                            <th><i class="fa-solid fa-fan"></i> Relay</th>
+                            <th><i class="fas fa-users"></i> Total Orang</th>
+                            <th><i class="fas fa-smog"></i> Asap</th>
+                            <th><i class="fas fa-clock"></i> Waktu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center;"><i class="fas fa-spinner fa-pulse"></i>
+                                Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><i class="fas fa-microchip"></i> Smart Meeting Room | IoT Monitoring System | Kelompok 2</p>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
